@@ -4,6 +4,7 @@ import com.ruizlenato.karabau.data.model.ExchangeKeyRequest
 import com.ruizlenato.karabau.data.model.ExchangeKeyResponse
 import com.ruizlenato.karabau.data.model.HealthCheckResponse
 import com.ruizlenato.karabau.data.model.CreateBookmarkRequest
+import com.ruizlenato.karabau.data.model.CreateListRequest
 import com.ruizlenato.karabau.data.model.DeleteBookmarkRequest
 import com.ruizlenato.karabau.data.model.RevokeKeyRequest
 import com.ruizlenato.karabau.data.model.UpdateBookmarkRequest
@@ -94,6 +95,12 @@ interface KarabauApiService {
         @Header("Authorization") auth: String,
         @Query("batch") batch: String,
         @Query("input") input: String
+    ): Response<ResponseBody>
+
+    @POST("api/v1/lists")
+    suspend fun createList(
+        @Header("Authorization") auth: String,
+        @Body request: CreateListRequest
     ): Response<ResponseBody>
 
     @GET("api/trpc/lists.list")

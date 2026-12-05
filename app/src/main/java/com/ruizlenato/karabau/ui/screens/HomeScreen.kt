@@ -1,6 +1,7 @@
 package com.ruizlenato.karabau.ui.screens
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.BoundsTransform
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalOffer
@@ -202,6 +204,22 @@ fun HomeScreen(
         homeViewModel.closeListDetail()
     }
 
+    LaunchedEffect(homeUiState.createListError) {
+        homeUiState.createListError?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            homeViewModel.clearCreateListError()
+        }
+    }
+
+    if (homeUiState.isCreateListOpen) {
+        CreateListDialog(
+            lists = homeUiState.lists,
+            isCreating = homeUiState.isCreatingList,
+            onDismiss = homeViewModel::closeCreateList,
+            onCreate = homeViewModel::createList
+        )
+    }
+
     AnimatedContent(
         targetState = selectedTab,
         transitionSpec = {
@@ -301,6 +319,16 @@ fun HomeScreen(
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
+                        }
+                    } else if (activeTab == 2 && homeUiState.selectedList == null) {
+                        FloatingActionButton(
+                            onClick = homeViewModel::openCreateList,
+                            modifier = Modifier.size(70.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.create_list), modifier = Modifier.size(28.dp))
                         }
                     }
                 },
