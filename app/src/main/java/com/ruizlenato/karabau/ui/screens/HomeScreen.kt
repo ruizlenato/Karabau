@@ -1,7 +1,6 @@
 package com.ruizlenato.karabau.ui.screens
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.BoundsTransform
@@ -204,17 +203,12 @@ fun HomeScreen(
         homeViewModel.closeListDetail()
     }
 
-    LaunchedEffect(homeUiState.createListError) {
-        homeUiState.createListError?.let { message ->
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            homeViewModel.clearCreateListError()
-        }
-    }
-
     if (homeUiState.isCreateListOpen) {
         CreateListDialog(
             lists = homeUiState.lists,
             isCreating = homeUiState.isCreatingList,
+            error = homeUiState.createListError,
+            onEdit = homeViewModel::clearCreateListError,
             onDismiss = homeViewModel::closeCreateList,
             onCreate = homeViewModel::createList
         )

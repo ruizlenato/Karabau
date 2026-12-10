@@ -5,8 +5,7 @@ data class CreateListRequest(
     val icon: String,
     val description: String? = null,
     val parentId: String? = null,
-    val type: String = "manual",
-    val query: String? = null
+    val type: String = "manual"
 )
 
 data class SavedListItem(

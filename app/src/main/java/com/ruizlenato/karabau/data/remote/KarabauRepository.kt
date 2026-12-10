@@ -587,9 +587,16 @@ class KarabauRepository {
                 response.body()?.close()
                 ApiResult.Success(Unit)
             } else {
-                val body = response.errorBody()?.string().orEmpty()
-                val message = runCatching { JSONObject(body).optString("message") }.getOrNull()
-                ApiResult.Error("FAILED", message?.takeIf { it.isNotBlank() } ?: "Request failed: ${response.code()}")
+                val body = response.errorBody()?.string().orEmpty().trim()
+                val message = runCatching {
+                    val json = JSONObject(body)
+                    json.optStringOrNull("message")
+                        ?: json.optJSONObject("error")
+                            ?.optJSONArray("issues")
+                            ?.optJSONObject(0)
+                            ?.optStringOrNull("message")
+                }.getOrNull() ?: body.takeIf { it.isNotBlank() }
+                ApiResult.Error("FAILED", message ?: "Request failed: ${response.code()}")
             }
         }
     }

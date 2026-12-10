@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.emoji2.emojipicker.EmojiPickerView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ruizlenato.karabau.R
 import com.ruizlenato.karabau.data.model.CreateListRequest
@@ -44,6 +45,8 @@ import com.ruizlenato.karabau.data.model.SavedListItem
 internal fun CreateListDialog(
     lists: List<SavedListItem>,
     isCreating: Boolean,
+    error: String?,
+    onEdit: () -> Unit,
     onDismiss: () -> Unit,
     onCreate: (CreateListRequest) -> Unit
 ) {
@@ -55,6 +58,8 @@ internal fun CreateListDialog(
     var showEmojiPicker by rememberSaveable { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val ownedLists = lists.filter { it.userRole == "owner" }
+    val selectedParent = ownedLists.firstOrNull { it.id == parentId }
 
     AlertDialog(
         onDismissRequest = { if (!isCreating) onDismiss() },
@@ -83,7 +88,7 @@ internal fun CreateListDialog(
                     }
                     OutlinedTextField(
                         value = name,
-                        onValueChange = { if (it.length <= 100) name = it },
+                        onValueChange = { if (it.length <= 100) { name = it; onEdit() } },
                         label = { Text(stringResource(R.string.list_name)) },
                         singleLine = true,
                         enabled = !isCreating,
@@ -92,22 +97,35 @@ internal fun CreateListDialog(
                 }
                 OutlinedTextField(
                     value = description,
-                    onValueChange = { if (it.length <= 500) description = it },
+                    onValueChange = { if (it.length <= 500) { description = it; onEdit() } },
                     label = { Text(stringResource(R.string.list_description_optional)) },
+                    maxLines = 4,
                     enabled = !isCreating,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text(stringResource(R.string.parent_list_optional), style = MaterialTheme.typography.labelLarge)
-                Box {
-                    OutlinedButton(onClick = { parentExpanded = true }, enabled = !isCreating, modifier = Modifier.fillMaxWidth()) {
-                        Text(lists.firstOrNull { it.id == parentId }?.name ?: stringResource(R.string.no_parent))
-                    }
-                    DropdownMenu(expanded = parentExpanded, onDismissRequest = { parentExpanded = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.no_parent)) }, onClick = { parentId = null; parentExpanded = false })
-                        lists.forEach { list ->
-                            DropdownMenuItem(text = { Text("${list.icon} ${list.name}") }, onClick = { parentId = list.id; parentExpanded = false })
+                if (ownedLists.isNotEmpty()) {
+                    Text(stringResource(R.string.parent_list_optional), style = MaterialTheme.typography.labelLarge)
+                    Box {
+                        OutlinedButton(onClick = { parentExpanded = true }, enabled = !isCreating, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = selectedParent?.let { "${it.icon} ${it.name}" } ?: stringResource(R.string.no_parent),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        DropdownMenu(expanded = parentExpanded, onDismissRequest = { parentExpanded = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.no_parent)) }, onClick = { parentId = null; parentExpanded = false; onEdit() })
+                            ownedLists.forEach { list ->
+                                DropdownMenuItem(
+                                    text = { Text("${list.icon} ${list.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    onClick = { parentId = list.id; parentExpanded = false; onEdit() }
+                                )
+                            }
                         }
                     }
+                }
+                if (error != null) {
+                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -117,7 +135,7 @@ internal fun CreateListDialog(
                 onClick = {
                     onCreate(CreateListRequest(
                         name = name.trim(), icon = icon.trim(),
-                        description = description.trim().ifEmpty { null }, parentId = parentId
+                        description = description.trim().ifEmpty { null }, parentId = selectedParent?.id
                     ))
                 }
             ) { Text(stringResource(if (isCreating) R.string.creating_list else R.string.create_list)) }
@@ -139,6 +157,7 @@ internal fun CreateListDialog(
                     update = { picker ->
                         picker.setOnEmojiPickedListener { item ->
                             icon = item.emoji
+                            onEdit()
                             showEmojiPicker = false
                         }
                     }
