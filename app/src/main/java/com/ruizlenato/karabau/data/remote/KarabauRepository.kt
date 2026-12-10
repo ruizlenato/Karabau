@@ -5,6 +5,7 @@ import com.ruizlenato.karabau.data.model.ExchangeKeyResponse
 import com.ruizlenato.karabau.data.model.BookmarkItem
 import com.ruizlenato.karabau.data.model.BookmarkCursor
 import com.ruizlenato.karabau.data.model.CreateBookmarkRequest
+import com.ruizlenato.karabau.data.model.CreateListRequest
 import com.ruizlenato.karabau.data.model.DeleteBookmarkRequest
 import com.ruizlenato.karabau.data.model.GetBookmarksResponse
 import com.ruizlenato.karabau.data.model.SavedListItem
@@ -572,6 +573,30 @@ class KarabauRepository {
                     name = name,
                     numBookmarks = json.optInt("numBookmarks", 0)
                 )
+            }
+        }
+    }
+
+    suspend fun createList(request: CreateListRequest): ApiResult<Unit> {
+        val settings = currentSettings ?: return ApiResult.Error("NOT_CONFIGURED", "Repository not configured")
+        if (!settings.isLoggedIn()) return ApiResult.Error("NOT_LOGGED_IN", "Not logged in")
+
+        return safeApiCall {
+            val response = apiService.createList(settings.authHeader(), request)
+            if (response.isSuccessful) {
+                response.body()?.close()
+                ApiResult.Success(Unit)
+            } else {
+                val body = response.errorBody()?.string().orEmpty().trim()
+                val message = runCatching {
+                    val json = JSONObject(body)
+                    json.optStringOrNull("message")
+                        ?: json.optJSONObject("error")
+                            ?.optJSONArray("issues")
+                            ?.optJSONObject(0)
+                            ?.optStringOrNull("message")
+                }.getOrNull() ?: body.takeIf { it.isNotBlank() }
+                ApiResult.Error("FAILED", message ?: "Request failed: ${response.code()}")
             }
         }
     }

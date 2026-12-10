@@ -1,5 +1,13 @@
 package com.ruizlenato.karabau.data.model
 
+data class CreateListRequest(
+    val name: String,
+    val icon: String,
+    val description: String? = null,
+    val parentId: String? = null,
+    val type: String = "manual"
+)
+
 data class SavedListItem(
     val id: String,
     val name: String,

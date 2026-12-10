@@ -27,6 +27,14 @@
     <string name="home_tab">Home</string>
     <string name="tags_tab">Tags</string>
     <string name="lists_tab">Lists</string>
+    <string name="new_list">New list</string>
+    <string name="create_list">Create list</string>
+    <string name="creating_list">Creating…</string>
+    <string name="list_name">List name</string>
+    <string name="choose_list_icon">Choose list icon</string>
+    <string name="list_description_optional">Description (optional)</string>
+    <string name="parent_list_optional">Parent list (optional)</string>
+    <string name="no_parent">No parent</string>
     <string name="add_bookmark">Add bookmark</string>
     <string name="bookmark_deleted">Bookmark deleted</string>
     <string name="undo">Undo</string>

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.ruizlenato.karabau.data.local.LocalCacheManager
 import com.ruizlenato.karabau.data.local.SettingsDataStore
 import com.ruizlenato.karabau.data.model.BookmarkItem
+import com.ruizlenato.karabau.data.model.CreateListRequest
 import com.ruizlenato.karabau.data.model.ArchiveDisplayBehaviour
 import com.ruizlenato.karabau.data.model.SavedListItem
 import com.ruizlenato.karabau.data.model.Settings
@@ -38,6 +39,9 @@ data class HomeUiState(
     val isTagsRefreshing: Boolean = false,
     val isListsLoading: Boolean = false,
     val isListsRefreshing: Boolean = false,
+    val isCreateListOpen: Boolean = false,
+    val isCreatingList: Boolean = false,
+    val createListError: String? = null,
     val bookmarks: ImmutableList<BookmarkItem> = persistentListOf(),
     val tags: ImmutableList<TagItem> = persistentListOf(),
     val tagsErrorMessage: String? = null,
@@ -319,6 +323,36 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshTags() {
         loadTagsInternal(isRefresh = true)
+    }
+
+    fun openCreateList() {
+        _uiState.update { it.copy(isCreateListOpen = true, createListError = null) }
+    }
+
+    fun closeCreateList() {
+        if (!_uiState.value.isCreatingList) {
+            _uiState.update { it.copy(isCreateListOpen = false, createListError = null) }
+        }
+    }
+
+    fun clearCreateListError() {
+        _uiState.update { it.copy(createListError = null) }
+    }
+
+    fun createList(request: CreateListRequest) {
+        if (_uiState.value.isCreatingList) return
+        _uiState.update { it.copy(isCreatingList = true, createListError = null) }
+        viewModelScope.launch {
+            repository.configure(settingsDataStore.settingsFlow.first())
+            when (val result = repository.createList(request)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isCreatingList = false, isCreateListOpen = false) }
+                    refreshLists()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isCreatingList = false, createListError = result.message) }
+                is ApiResult.NetworkError -> _uiState.update { it.copy(isCreatingList = false, createListError = result.message) }
+            }
+        }
     }
 
     fun loadLists() {
